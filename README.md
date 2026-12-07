@@ -19,3 +19,5 @@ A Flask web application that extracts executive summaries, payment terms, penalt
 # Configure the variables 
 
 # Start the app
+
+# Live link: https://document-analyzer-ulce.onrender.com
