@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Contract & Document Analyzer</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; max-width: 760px; margin: 2rem auto; padding: 0 1rem; color: #1f2937; background: #f9fafb; }
+    .card { background: #fff; border: 1px solid #e5e7eb; border-radius: 10px; padding: 1.5rem; margin-bottom: 1.25rem; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+    h1 { font-size: 1.5rem; margin-bottom: 0.25rem; }
+    p.sub { color: #6b7280; margin-top: 0; }
+    .upload-box { border: 2px dashed #cbd5e1; padding: 1.5rem; text-align: center; border-radius: 8px; margin: 1rem 0; }
+    button { background: #111827; color: #fff; border: none; padding: 0.7rem 1.4rem; border-radius: 6px; font-weight: 600; cursor: pointer; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .error { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; padding: 0.85rem; border-radius: 6px; display: none; margin-top: 1rem; }
+    .result-section { display: none; }
+    .label { font-weight: 700; color: #374151; margin-top: 1rem; display: block; font-size: 0.9rem; text-transform: uppercase; letter-spacing: 0.03em; }
+    ul { margin: 0.4rem 0 0 1.2rem; padding: 0; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>AI Contract & Document Analyzer</h1>
+    <p class="sub">Upload a PDF or Word (.docx) agreement (max {{ max_mb }}MB) to extract summaries, payment terms, penalties, and renewal dates.</p>
+
+    <form id="uploadForm">
+      <div class="upload-box">
+        <input type="file" id="docInput" name="document" accept=".pdf,.docx" required />
+      </div>
+      <button type="submit" id="submitBtn">Analyze Document</button>
+    </form>
+
+    <div id="errorBox" class="error"></div>
+  </div>
+
+  <div id="resultCard" class="card result-section">
+    <h2 id="resTitle" style="margin-top:0;">Analysis Results</h2>
+    <span class="label">Executive Summary</span>
+    <p id="resSummary"></p>
+
+    <span class="label">Parties Involved</span>
+    <ul id="resParties"></ul>
+
+    <span class="label">Payment Terms</span>
+    <p id="resPayment"></p>
+
+    <span class="label">Penalties & Risks</span>
+    <p id="resPenalties"></p>
+
+    <span class="label">Renewal & Key Dates</span>
+    <p id="resRenewal"></p>
+
+    <span class="label">Recommended Action Items</span>
+    <ul id="resActions"></ul>
+  </div>
+
+  <script>
+    const form = document.getElementById("uploadForm");
+    const submitBtn = document.getElementById("submitBtn");
+    const errorBox = document.getElementById("errorBox");
+    const resultCard = document.getElementById("resultCard");
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      errorBox.style.display = "none";
+      resultCard.style.display = "none";
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Analyzing...";
+
+      const formData = new FormData(form);
+
+      try {
+        const res = await fetch("/api/analyze", { method: "POST", body: formData });
+        const data = await res.json();
+
+        if (!res.ok) {
+          throw new Error(data.error || "Analysis failed.");
+        }
+
+        const a = data.analysis;
+        document.getElementById("resTitle").textContent = `Report: ${data.filename}`;
+        document.getElementById("resSummary").textContent = a.executive_summary;
+        document.getElementById("resPayment").textContent = a.payment_terms;
+        document.getElementById("resPenalties").textContent = a.penalties_and_risks;
+        document.getElementById("resRenewal").textContent = a.renewal_and_dates;
+
+        const fillList = (id, items) => {
+          const ul = document.getElementById(id);
+          ul.innerHTML = "";
+          (Array.isArray(items) ? items : [items]).forEach(item => {
+            const li = document.createElement("li");
+            li.textContent = item;
+            ul.appendChild(li);
+          });
+        };
+
+        fillList("resParties", a.parties_involved);
+        fillList("resActions", a.action_items);
+        resultCard.style.display = "block";
+      } catch (err) {
+        errorBox.textContent = err.message;
+        errorBox.style.display = "block";
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Analyze Document";
+      }
+    });
+  </script>
+</body>
+</html>
